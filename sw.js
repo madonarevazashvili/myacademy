@@ -1,5 +1,5 @@
 // Offline cache: serve from cache, refresh it in the background (bump VER after changes)
-const VER = 'akademia-8-enc';
+const VER = 'akademia-9-enc';
 const FILES = ['./', 'index.html', 'content.enc', 'wrap.json', 'lib/sql-wasm.js', 'lib/sql-wasm-b64.js', 'manifest.json', 'icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VER).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER).map(k => caches.delete(k))))); self.clients.claim(); });

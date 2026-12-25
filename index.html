@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>აკადემია</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#4f46e5">
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root { --bg: #f4f5fb; --card: #fff; --ink: #1b1f3b; --muted: #6a7092; --line: #e3e5f1; --pri: #4f46e5; --bad: #c2410c; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e1020; --card: #181a31; --ink: #eceefe; --muted: #9ba0c4; --line: #2a2d4c; --pri: #8b85ff; --bad: #fb923c; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink); font-family: "Segoe UI", "Noto Sans Georgian", "Sylfaen", system-ui, sans-serif; padding: 16px; }
+form { width: min(360px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 26px 22px; text-align: center; }
+.ico { font-size: 2.6rem; } h1 { font-size: 1.3rem; margin: 6px 0 16px; }
+input[type=password] { width: 100%; font: inherit; padding: 11px 13px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
+input[type=password]:focus { outline: none; border-color: var(--pri); }
+label { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 12px 0; font-size: .9rem; color: var(--muted); }
+button { width: 100%; font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 11px; background: var(--pri); color: #fff; cursor: pointer; }
+.err { color: var(--bad); min-height: 1.4em; margin-top: 10px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<form id="f" hidden>
+  <div class="ico">🔒</div><h1>აკადემია</h1>
+  <input type="password" id="pw" placeholder="პაროლი" autocomplete="current-password" required>
+  <label><input type="checkbox" id="rem" checked> დაიმახსოვრე ამ მოწყობილობაზე</label>
+  <button>შესვლა</button>
+  <div class="err" id="err"></div>
+</form>
+<script>
+// Decrypts content.enc in the browser: password -> PBKDF2 -> unwraps the content key -> AES-GCM -> the app
+const K = 'akademia-key';
+const u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
+async function open_(raw) {
+  const enc = await (await fetch('content.enc', { cache: 'no-cache' })).json();
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(enc.iv) }, key, u8(enc.ct)));
+  document.open(); document.write(html); document.close();
+}
+async function unwrap(pw) {
+  const w = await (await fetch('wrap.json', { cache: 'no-cache' })).json();
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const kek = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: u8(w.salt), iterations: w.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(w.iv) }, kek, u8(w.wk));
+}
+(async () => {
+  let saved = null; try { saved = localStorage.getItem(K); } catch { /* storage blocked */ }
+  if (saved) { try { await open_(u8(saved)); return; } catch { try { localStorage.removeItem(K); } catch {} } }
+  const f = document.getElementById('f'); f.hidden = false; document.getElementById('pw').focus();
+  f.onsubmit = async e => {
+    e.preventDefault(); const err = document.getElementById('err'); err.textContent = '…';
+    try {
+      const raw = await unwrap(document.getElementById('pw').value);
+      if (document.getElementById('rem').checked) { try { localStorage.setItem(K, b64(raw)); } catch {} }
+      await open_(raw);
+    } catch { err.textContent = 'პაროლი არასწორია'; }
+  };
+})();
+</script>
+</body>
+</html>

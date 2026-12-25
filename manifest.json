@@ -1,0 +1,15 @@
+{
+  "name": "აკადემია",
+  "short_name": "აკადემია",
+  "description": "SQL, Excel, Power BI, Odoo, AI, პიროვნული განვითარება და საჯარო გამოსვლა",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f5fb",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

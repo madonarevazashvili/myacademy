@@ -40,7 +40,7 @@ async function open_(raw) {
   const enc = await (await fetch('content.enc', { cache: 'no-cache' })).json();
   const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
   const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8(enc.iv) }, key, u8(enc.ct)));
-  document.open(); document.write(html); document.close();
+  document.open(); document.write(html.replace('<head>', '<head><script>window.AK_RAW=' + JSON.stringify(b64(raw)) + '</' + 'script>')); document.close();
 }
 async function unwrap(pw) {
   const w = await (await fetch('wrap.json', { cache: 'no-cache' })).json();
